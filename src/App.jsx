@@ -128,11 +128,12 @@ const ExpectedValueCalculator = () => {
       {/* Header */}
       <div style={{ textAlign: 'center', marginBottom: '24px' }}>
         <img
-          src="https://dp574hk171p4v.cloudfront.net/static/assets/img/lawlm_wordmark.svg"
+          src="/lawlm-logo.jpg"
           alt="LawLM.ai"
           style={{
             height: '50px',
-            marginBottom: '20px'
+            marginBottom: '20px',
+            mixBlendMode: 'multiply'
           }}
         />
         <h1 style={{
