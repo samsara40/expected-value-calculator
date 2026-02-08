@@ -5,6 +5,9 @@ const ExpectedValueCalculator = () => {
     low: '',
     medium: '',
     high: '',
+    lowLikelihood: '',
+    mediumLikelihood: '',
+    highLikelihood: '',
     lowRationale: '',
     mediumRationale: '',
     highRationale: ''
@@ -14,6 +17,9 @@ const ExpectedValueCalculator = () => {
     low: '',
     medium: '',
     high: '',
+    lowLikelihood: '',
+    mediumLikelihood: '',
+    highLikelihood: '',
     lowRationale: '',
     mediumRationale: '',
     highRationale: ''
@@ -34,38 +40,47 @@ const ExpectedValueCalculator = () => {
     const medDmg = parseFloat(damages.medium) || 0;
     const highDmg = parseFloat(damages.high) || 0;
 
+    // Parse damage likelihoods
+    const lowDmgLik = parseFloat(damages.lowLikelihood) || 0;
+    const medDmgLik = parseFloat(damages.mediumLikelihood) || 0;
+    const highDmgLik = parseFloat(damages.highLikelihood) || 0;
+
     // Parse liability percentages
     const lowLiab = parseFloat(liability.low) || 0;
     const medLiab = parseFloat(liability.medium) || 0;
     const highLiab = parseFloat(liability.high) || 0;
 
-    // Calculate total liability percentage
-    const totalLiab = lowLiab + medLiab + highLiab;
+    // Parse liability likelihoods
+    const lowLiabLik = parseFloat(liability.lowLikelihood) || 0;
+    const medLiabLik = parseFloat(liability.mediumLikelihood) || 0;
+    const highLiabLik = parseFloat(liability.highLikelihood) || 0;
 
-    if (totalLiab === 0) {
+    // Calculate totals
+    const totalDmgLik = lowDmgLik + medDmgLik + highDmgLik;
+    const totalLiabLik = lowLiabLik + medLiabLik + highLiabLik;
+
+    if (totalDmgLik !== 100 || totalLiabLik !== 100) {
       setExpectedValue(null);
       setBreakdown([]);
       return;
     }
 
-    // Calculate expected values for each scenario
+    // Step 1: Expected Value of Damages
+    // = (lowDmg × lowDmgLik%) + (medDmg × medDmgLik%) + (highDmg × highDmgLik%)
+    const evDamages = (lowDmg * lowDmgLik / 100) + (medDmg * medDmgLik / 100) + (highDmg * highDmgLik / 100);
+
+    // Step 2: Expected Case Value
+    // = (EVD × lowLiab% × lowLiabLik%) + (EVD × medLiab% × medLiabLik%) + (EVD × highLiab% × highLiabLik%)
     const scenarios = [
-      { damage: lowDmg, liability: lowLiab, label: 'Low Damages × Low Liability' },
-      { damage: lowDmg, liability: medLiab, label: 'Low Damages × Medium Liability' },
-      { damage: lowDmg, liability: highLiab, label: 'Low Damages × High Liability' },
-      { damage: medDmg, liability: lowLiab, label: 'Medium Damages × Low Liability' },
-      { damage: medDmg, liability: medLiab, label: 'Medium Damages × Medium Liability' },
-      { damage: medDmg, liability: highLiab, label: 'Medium Damages × High Liability' },
-      { damage: highDmg, liability: lowLiab, label: 'High Damages × Low Liability' },
-      { damage: highDmg, liability: medLiab, label: 'High Damages × Medium Liability' },
-      { damage: highDmg, liability: highLiab, label: 'High Damages × High Liability' }
+      { liabPct: lowLiab, liabLik: lowLiabLik, label: 'Expected Damages × Low Liability' },
+      { liabPct: medLiab, liabLik: medLiabLik, label: 'Expected Damages × Medium Liability' },
+      { liabPct: highLiab, liabLik: highLiabLik, label: 'Expected Damages × High Liability' }
     ];
 
     const calculatedBreakdown = scenarios
       .map(scenario => ({
         label: scenario.label,
-        value: (scenario.damage * scenario.liability) / 100,
-        weight: scenario.liability
+        value: evDamages * scenario.liabPct / 100 * scenario.liabLik / 100
       }))
       .filter(item => item.value > 0);
 
@@ -109,14 +124,34 @@ const ExpectedValueCalculator = () => {
     setLiability(prev => ({ ...prev, [field]: value }));
   };
 
-  const totalLiabilityPercentage = () => {
-    const total = (parseFloat(liability.low) || 0) +
-                  (parseFloat(liability.medium) || 0) +
-                  (parseFloat(liability.high) || 0);
+  const totalDamageLikelihood = () => {
+    const total = (parseFloat(damages.lowLikelihood) || 0) +
+                  (parseFloat(damages.mediumLikelihood) || 0) +
+                  (parseFloat(damages.highLikelihood) || 0);
     return total;
   };
 
-  const liabilityWarning = totalLiabilityPercentage() > 100;
+  const damageLikelihoodWarning = totalDamageLikelihood() > 100;
+
+  const totalLiabilityLikelihood = () => {
+    const total = (parseFloat(liability.lowLikelihood) || 0) +
+                  (parseFloat(liability.mediumLikelihood) || 0) +
+                  (parseFloat(liability.highLikelihood) || 0);
+    return total;
+  };
+
+  const liabilityLikelihoodWarning = totalLiabilityLikelihood() > 100;
+
+  const expectedDamagesValue = () => {
+    if (totalDamageLikelihood() !== 100) return null;
+    const lowDmg = parseFloat(damages.low) || 0;
+    const medDmg = parseFloat(damages.medium) || 0;
+    const highDmg = parseFloat(damages.high) || 0;
+    const lowDmgLik = parseFloat(damages.lowLikelihood) || 0;
+    const medDmgLik = parseFloat(damages.mediumLikelihood) || 0;
+    const highDmgLik = parseFloat(damages.highLikelihood) || 0;
+    return (lowDmg * lowDmgLik / 100) + (medDmg * medDmgLik / 100) + (highDmg * highDmgLik / 100);
+  };
 
   return (
     <div style={{
@@ -296,6 +331,131 @@ const ExpectedValueCalculator = () => {
             </div>
           </div>
 
+          {/* Damage Likelihood Row */}
+          <div style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(3, 1fr)',
+            gap: '16px',
+            marginBottom: '12px'
+          }}>
+            <div>
+              <label style={{
+                display: 'block',
+                fontSize: '13px',
+                fontWeight: '600',
+                color: '#374151',
+                marginBottom: '6px'
+              }}>
+                Low Damages Likelihood (%)
+              </label>
+              <input
+                type="number"
+                placeholder="e.g., 30"
+                min="0"
+                max="100"
+                value={damages.lowLikelihood}
+                onChange={(e) => handleDamageChange('lowLikelihood', e.target.value)}
+                style={{
+                  width: '100%',
+                  padding: '10px 12px',
+                  fontSize: '15px',
+                  border: damageLikelihoodWarning ? '2px solid #ef4444' : '1px solid #d1d5db',
+                  borderRadius: '6px',
+                  boxSizing: 'border-box'
+                }}
+              />
+            </div>
+            <div>
+              <label style={{
+                display: 'block',
+                fontSize: '13px',
+                fontWeight: '600',
+                color: '#374151',
+                marginBottom: '6px'
+              }}>
+                Medium Damages Likelihood (%)
+              </label>
+              <input
+                type="number"
+                placeholder="e.g., 50"
+                min="0"
+                max="100"
+                value={damages.mediumLikelihood}
+                onChange={(e) => handleDamageChange('mediumLikelihood', e.target.value)}
+                style={{
+                  width: '100%',
+                  padding: '10px 12px',
+                  fontSize: '15px',
+                  border: damageLikelihoodWarning ? '2px solid #ef4444' : '1px solid #d1d5db',
+                  borderRadius: '6px',
+                  boxSizing: 'border-box'
+                }}
+              />
+            </div>
+            <div>
+              <label style={{
+                display: 'block',
+                fontSize: '13px',
+                fontWeight: '600',
+                color: '#374151',
+                marginBottom: '6px'
+              }}>
+                High Damages Likelihood (%)
+              </label>
+              <input
+                type="number"
+                placeholder="e.g., 20"
+                min="0"
+                max="100"
+                value={damages.highLikelihood}
+                onChange={(e) => handleDamageChange('highLikelihood', e.target.value)}
+                style={{
+                  width: '100%',
+                  padding: '10px 12px',
+                  fontSize: '15px',
+                  border: damageLikelihoodWarning ? '2px solid #ef4444' : '1px solid #d1d5db',
+                  borderRadius: '6px',
+                  boxSizing: 'border-box'
+                }}
+              />
+            </div>
+          </div>
+
+          {/* Damage Likelihood Total */}
+          <div style={{
+            padding: '10px',
+            background: damageLikelihoodWarning ? '#fee2e2' : totalDamageLikelihood() === 100 ? '#d1fae5' : '#fff',
+            borderRadius: '6px',
+            border: damageLikelihoodWarning ? '1px solid #ef4444' : totalDamageLikelihood() === 100 ? '1px solid #10b981' : '1px solid #e5e7eb',
+            marginBottom: '12px'
+          }}>
+            <span style={{
+              fontSize: '13px',
+              fontWeight: '600',
+              color: damageLikelihoodWarning ? '#991b1b' : totalDamageLikelihood() === 100 ? '#065f46' : '#374151'
+            }}>
+              Total: {totalDamageLikelihood()}%
+            </span>
+            {damageLikelihoodWarning && (
+              <span style={{
+                marginLeft: '12px',
+                fontSize: '12px',
+                color: '#991b1b'
+              }}>
+                Total exceeds 100%
+              </span>
+            )}
+            {totalDamageLikelihood() === 100 && (
+              <span style={{
+                marginLeft: '12px',
+                fontSize: '12px',
+                color: '#065f46'
+              }}>
+                Perfect
+              </span>
+            )}
+          </div>
+
           {/* Rationale Text Areas Row */}
           <div style={{
             display: 'grid',
@@ -359,6 +519,41 @@ const ExpectedValueCalculator = () => {
           </div>
         </div>
 
+        {/* Expected Value of Damages */}
+        <div style={{
+          background: expectedDamagesValue() !== null && expectedDamagesValue() > 0
+            ? 'linear-gradient(135deg, #10b981 0%, #059669 100%)'
+            : '#f3f4f6',
+          borderRadius: '8px',
+          padding: '20px',
+          marginBottom: '24px',
+          textAlign: 'center',
+          color: expectedDamagesValue() !== null && expectedDamagesValue() > 0 ? 'white' : '#6b7280',
+          border: expectedDamagesValue() !== null && expectedDamagesValue() > 0 ? 'none' : '1px solid #e5e7eb'
+        }}>
+          <h3 style={{
+            fontSize: '14px',
+            fontWeight: '500',
+            marginBottom: '4px',
+            opacity: '0.95'
+          }}>
+            Expected Value of Damages
+          </h3>
+          <div style={{
+            fontSize: '32px',
+            fontWeight: '700'
+          }}>
+            {expectedDamagesValue() !== null && expectedDamagesValue() > 0
+              ? formatCurrency(expectedDamagesValue())
+              : '—'}
+          </div>
+          {(expectedDamagesValue() === null || expectedDamagesValue() === 0) && (
+            <p style={{ fontSize: '12px', margin: '8px 0 0 0', opacity: 0.7 }}>
+              Complete damages and damage likelihood fields above (likelihood must total 100%)
+            </p>
+          )}
+        </div>
+
         {/* Liability Section */}
         <div>
           <h2 style={{
@@ -383,7 +578,7 @@ const ExpectedValueCalculator = () => {
               color: '#6b7280',
               margin: '0 0 12px 0'
             }}>
-              Enter the percentage likelihood for each liability scenario. Total should equal 100%.
+              Enter the percentage likelihood for each liability scenario.
             </p>
 
             <div style={{
@@ -414,7 +609,7 @@ const ExpectedValueCalculator = () => {
                     width: '100%',
                     padding: '10px 12px',
                     fontSize: '15px',
-                    border: liabilityWarning ? '2px solid #ef4444' : '1px solid #d1d5db',
+                    border: '1px solid #d1d5db',
                     borderRadius: '6px',
                     boxSizing: 'border-box'
                   }}
@@ -443,7 +638,7 @@ const ExpectedValueCalculator = () => {
                     width: '100%',
                     padding: '10px 12px',
                     fontSize: '15px',
-                    border: liabilityWarning ? '2px solid #ef4444' : '1px solid #d1d5db',
+                    border: '1px solid #d1d5db',
                     borderRadius: '6px',
                     boxSizing: 'border-box'
                   }}
@@ -472,12 +667,137 @@ const ExpectedValueCalculator = () => {
                     width: '100%',
                     padding: '10px 12px',
                     fontSize: '15px',
-                    border: liabilityWarning ? '2px solid #ef4444' : '1px solid #d1d5db',
+                    border: '1px solid #d1d5db',
                     borderRadius: '6px',
                     boxSizing: 'border-box'
                   }}
                 />
               </div>
+            </div>
+
+            {/* Liability Likelihood Row (in Liability Section) */}
+            <div style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(3, 1fr)',
+              gap: '16px',
+              marginBottom: '12px'
+            }}>
+              <div>
+                <label style={{
+                  display: 'block',
+                  fontSize: '13px',
+                  fontWeight: '600',
+                  color: '#374151',
+                  marginBottom: '6px'
+                }}>
+                  Low Liability Likelihood (%)
+                </label>
+                <input
+                  type="number"
+                  placeholder="e.g., 30"
+                  min="0"
+                  max="100"
+                  value={liability.lowLikelihood}
+                  onChange={(e) => handleLiabilityChange('lowLikelihood', e.target.value)}
+                  style={{
+                    width: '100%',
+                    padding: '10px 12px',
+                    fontSize: '15px',
+                    border: liabilityLikelihoodWarning ? '2px solid #ef4444' : '1px solid #d1d5db',
+                    borderRadius: '6px',
+                    boxSizing: 'border-box'
+                  }}
+                />
+              </div>
+              <div>
+                <label style={{
+                  display: 'block',
+                  fontSize: '13px',
+                  fontWeight: '600',
+                  color: '#374151',
+                  marginBottom: '6px'
+                }}>
+                  Medium Liability Likelihood (%)
+                </label>
+                <input
+                  type="number"
+                  placeholder="e.g., 50"
+                  min="0"
+                  max="100"
+                  value={liability.mediumLikelihood}
+                  onChange={(e) => handleLiabilityChange('mediumLikelihood', e.target.value)}
+                  style={{
+                    width: '100%',
+                    padding: '10px 12px',
+                    fontSize: '15px',
+                    border: liabilityLikelihoodWarning ? '2px solid #ef4444' : '1px solid #d1d5db',
+                    borderRadius: '6px',
+                    boxSizing: 'border-box'
+                  }}
+                />
+              </div>
+              <div>
+                <label style={{
+                  display: 'block',
+                  fontSize: '13px',
+                  fontWeight: '600',
+                  color: '#374151',
+                  marginBottom: '6px'
+                }}>
+                  High Liability Likelihood (%)
+                </label>
+                <input
+                  type="number"
+                  placeholder="e.g., 20"
+                  min="0"
+                  max="100"
+                  value={liability.highLikelihood}
+                  onChange={(e) => handleLiabilityChange('highLikelihood', e.target.value)}
+                  style={{
+                    width: '100%',
+                    padding: '10px 12px',
+                    fontSize: '15px',
+                    border: liabilityLikelihoodWarning ? '2px solid #ef4444' : '1px solid #d1d5db',
+                    borderRadius: '6px',
+                    boxSizing: 'border-box'
+                  }}
+                />
+              </div>
+            </div>
+
+            {/* Liability Likelihood Total (in Liability Section) */}
+            <div style={{
+              padding: '10px',
+              background: liabilityLikelihoodWarning ? '#fee2e2' : totalLiabilityLikelihood() === 100 ? '#d1fae5' : '#fff',
+              borderRadius: '6px',
+              border: liabilityLikelihoodWarning ? '1px solid #ef4444' : totalLiabilityLikelihood() === 100 ? '1px solid #10b981' : '1px solid #e5e7eb',
+              marginBottom: '12px'
+            }}>
+              <span style={{
+                fontSize: '13px',
+                fontWeight: '600',
+                color: liabilityLikelihoodWarning ? '#991b1b' : totalLiabilityLikelihood() === 100 ? '#065f46' : '#374151'
+              }}>
+                Liability Likelihood Total: {totalLiabilityLikelihood()}%
+              </span>
+              {liabilityLikelihoodWarning && (
+                <span style={{
+                  marginLeft: '12px',
+                  fontSize: '12px',
+                  color: '#991b1b'
+                }}>
+                  Total exceeds 100%
+                </span>
+              )}
+              {totalLiabilityLikelihood() === 100 && (
+                <span style={{
+                  marginLeft: '12px',
+                  fontSize: '12px',
+                  color: '#065f46'
+                }}>
+                  Perfect
+                </span>
+              )}
             </div>
 
             {/* Liability Rationale Text Areas Row */}
@@ -543,113 +863,87 @@ const ExpectedValueCalculator = () => {
               </div>
             </div>
 
-            {/* Liability Percentage Display */}
-            <div style={{
-              padding: '10px',
-              background: liabilityWarning ? '#fee2e2' : totalLiabilityPercentage() === 100 ? '#d1fae5' : '#fff',
-              borderRadius: '6px',
-              border: liabilityWarning ? '1px solid #ef4444' : totalLiabilityPercentage() === 100 ? '1px solid #10b981' : '1px solid #e5e7eb'
-            }}>
-              <span style={{
-                fontSize: '13px',
-                fontWeight: '600',
-                color: liabilityWarning ? '#991b1b' : totalLiabilityPercentage() === 100 ? '#065f46' : '#374151'
-              }}>
-                Total: {totalLiabilityPercentage()}%
-              </span>
-              {liabilityWarning && (
-                <span style={{
-                  marginLeft: '12px',
-                  fontSize: '12px',
-                  color: '#991b1b'
-                }}>
-                  Total exceeds 100%
-                </span>
-              )}
-              {totalLiabilityPercentage() === 100 && (
-                <span style={{
-                  marginLeft: '12px',
-                  fontSize: '12px',
-                  color: '#065f46'
-                }}>
-                  Perfect
-                </span>
-              )}
-            </div>
           </div>
         </div>
       </div>
 
-      {/* Results Section */}
-      {expectedValue !== null && expectedValue > 0 && totalLiabilityPercentage() === 100 && (
-        <div style={{
-          background: 'linear-gradient(135deg, #0ea5e9 0%, #0284c7 100%)',
-          borderRadius: '10px',
-          padding: '28px',
-          color: 'white',
-          marginBottom: '20px',
-          boxShadow: '0 8px 12px rgba(14, 165, 233, 0.25)',
-          border: '1px solid rgba(255, 255, 255, 0.1)'
-        }}>
-          <div style={{ textAlign: 'center' }}>
-            <h2 style={{
-              fontSize: '16px',
-              fontWeight: '500',
-              marginBottom: '6px',
-              opacity: '0.95'
-            }}>
-              Expected Case Value
-            </h2>
-            <div style={{
-              fontSize: '44px',
-              fontWeight: '700',
-              marginBottom: '20px'
-            }}>
-              {formatCurrency(expectedValue)}
-            </div>
-
-            {/* Breakdown */}
-            {breakdown.length > 0 && (
-              <div style={{
-                background: 'rgba(255, 255, 255, 0.1)',
-                borderRadius: '6px',
-                padding: '16px',
-                marginTop: '16px'
-              }}>
-                <h3 style={{
-                  fontSize: '14px',
-                  fontWeight: '600',
-                  marginBottom: '12px',
-                  opacity: '0.95'
-                }}>
-                  Scenario Breakdown
-                </h3>
-                <div style={{
-                  display: 'grid',
-                  gap: '6px',
-                  textAlign: 'left'
-                }}>
-                  {breakdown.map((item, index) => (
-                    <div key={index} style={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      fontSize: '13px',
-                      padding: '6px 0',
-                      borderBottom: index < breakdown.length - 1 ? '1px solid rgba(255, 255, 255, 0.1)' : 'none'
-                    }}>
-                      <span style={{ opacity: '0.9' }}>{item.label}</span>
-                      <span style={{ fontWeight: '600' }}>{formatCurrency(item.value)}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
+      {/* Expected Case Value Section */}
+      <div style={{
+        background: expectedValue !== null && expectedValue > 0
+          ? 'linear-gradient(135deg, #0ea5e9 0%, #0284c7 100%)'
+          : '#f3f4f6',
+        borderRadius: '10px',
+        padding: '28px',
+        color: expectedValue !== null && expectedValue > 0 ? 'white' : '#6b7280',
+        marginBottom: '20px',
+        boxShadow: expectedValue !== null && expectedValue > 0 ? '0 8px 12px rgba(14, 165, 233, 0.25)' : 'none',
+        border: expectedValue !== null && expectedValue > 0 ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid #e5e7eb'
+      }}>
+        <div style={{ textAlign: 'center' }}>
+          <h2 style={{
+            fontSize: '16px',
+            fontWeight: '500',
+            marginBottom: '6px',
+            opacity: '0.95'
+          }}>
+            Expected Case Value
+          </h2>
+          <div style={{
+            fontSize: '44px',
+            fontWeight: '700',
+            marginBottom: expectedValue !== null && expectedValue > 0 ? '20px' : '0'
+          }}>
+            {expectedValue !== null && expectedValue > 0
+              ? formatCurrency(expectedValue)
+              : '—'}
           </div>
+          {(expectedValue === null || expectedValue === 0) && (
+            <p style={{ fontSize: '12px', margin: '8px 0 0 0', opacity: 0.7 }}>
+              Complete all fields above (the likelihood total must equal 100%)
+            </p>
+          )}
+
+          {/* Breakdown */}
+          {breakdown.length > 0 && (
+            <div style={{
+              background: 'rgba(255, 255, 255, 0.1)',
+              borderRadius: '6px',
+              padding: '16px',
+              marginTop: '16px'
+            }}>
+              <h3 style={{
+                fontSize: '14px',
+                fontWeight: '600',
+                marginBottom: '12px',
+                opacity: '0.95'
+              }}>
+                Scenario Breakdown
+              </h3>
+              <div style={{
+                display: 'grid',
+                gap: '6px',
+                textAlign: 'left'
+              }}>
+                {breakdown.map((item, index) => (
+                  <div key={index} style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    fontSize: '13px',
+                    padding: '6px 0',
+                    borderBottom: index < breakdown.length - 1 ? '1px solid rgba(255, 255, 255, 0.1)' : 'none'
+                  }}>
+                    <span style={{ opacity: '0.9' }}>{item.label}</span>
+                    <span style={{ fontWeight: '600' }}>{formatCurrency(item.value)}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
-      )}
+      </div>
 
       {/* Message when liability doesn't equal 100% */}
-      {totalLiabilityPercentage() > 0 && totalLiabilityPercentage() !== 100 && (
+      {((totalDamageLikelihood() > 0 && totalDamageLikelihood() !== 100) || (totalLiabilityLikelihood() > 0 && totalLiabilityLikelihood() !== 100)) && (
         <div style={{
           background: '#fef3c7',
           border: '2px solid #f59e0b',
@@ -666,14 +960,26 @@ const ExpectedValueCalculator = () => {
           }}>
             Calculation Incomplete
           </div>
-          <p style={{
-            fontSize: '14px',
-            color: '#78350f',
-            margin: '0'
-          }}>
-            Liability percentages must total exactly 100% to calculate expected value.
-            Current total: {totalLiabilityPercentage()}%
-          </p>
+          {totalDamageLikelihood() > 0 && totalDamageLikelihood() !== 100 && (
+            <p style={{
+              fontSize: '14px',
+              color: '#78350f',
+              margin: '0 0 4px 0'
+            }}>
+              Damage likelihood percentages must total exactly 100% to calculate expected value.
+              Current total: {totalDamageLikelihood()}%
+            </p>
+          )}
+          {totalLiabilityLikelihood() > 0 && totalLiabilityLikelihood() !== 100 && (
+            <p style={{
+              fontSize: '14px',
+              color: '#78350f',
+              margin: '0'
+            }}>
+              Liability likelihood percentages must total exactly 100% to calculate expected value.
+              Current total: {totalLiabilityLikelihood()}%
+            </p>
+          )}
         </div>
       )}
 
