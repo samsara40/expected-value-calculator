@@ -26,9 +26,11 @@ const ExpectedValueCalculator = () => {
   });
 
   const [caseDescription, setCaseDescription] = useState('');
+  const [venue, setVenue] = useState('');
 
   const [expectedValue, setExpectedValue] = useState(null);
   const [breakdown, setBreakdown] = useState([]);
+  const [damagesBreakdown, setDamagesBreakdown] = useState([]);
 
   useEffect(() => {
     calculateExpectedValue();
@@ -58,6 +60,18 @@ const ExpectedValueCalculator = () => {
     // Calculate totals
     const totalDmgLik = lowDmgLik + medDmgLik + highDmgLik;
     const totalLiabLik = lowLiabLik + medLiabLik + highLiabLik;
+
+    // Step 1: Expected Value of Damages breakdown
+    if (totalDmgLik === 100) {
+      const dmgScenarios = [
+        { label: 'Low Damages × Likelihood', value: lowDmg * lowDmgLik / 100 },
+        { label: 'Medium Damages × Likelihood', value: medDmg * medDmgLik / 100 },
+        { label: 'High Damages × Likelihood', value: highDmg * highDmgLik / 100 }
+      ].filter(item => item.value > 0);
+      setDamagesBreakdown(dmgScenarios);
+    } else {
+      setDamagesBreakdown([]);
+    }
 
     if (totalDmgLik !== 100 || totalLiabLik !== 100) {
       setExpectedValue(null);
@@ -186,7 +200,7 @@ const ExpectedValueCalculator = () => {
           margin: '0 auto',
           lineHeight: '1.5'
         }}>
-          Find out exactly what your case is worth
+          know exactly what your case is worth.
         </p>
       </div>
 
@@ -201,15 +215,16 @@ const ExpectedValueCalculator = () => {
       }}>
         {/* Case Type Description */}
         <div style={{ marginBottom: '24px' }}>
-          <label style={{
-            display: 'block',
-            fontSize: '14px',
+          <h2 style={{
+            fontSize: '18px',
             fontWeight: '600',
             color: '#1a1a1a',
-            marginBottom: '8px'
+            marginBottom: '16px',
+            paddingBottom: '8px',
+            borderBottom: '2px solid #6366f1'
           }}>
-            Case Type / Description
-          </label>
+            Case Type / Brief Description of Liability and Damages
+          </h2>
           <textarea
             placeholder="e.g., Personal injury - slip and fall at commercial property, or Contract dispute - breach of software licensing agreement"
             value={caseDescription}
@@ -229,6 +244,33 @@ const ExpectedValueCalculator = () => {
           />
         </div>
 
+        {/* Venue */}
+        <div style={{ marginBottom: '24px' }}>
+          <label style={{
+            display: 'block',
+            fontSize: '13px',
+            fontWeight: '600',
+            color: '#374151',
+            marginBottom: '6px'
+          }}>
+            Venue
+          </label>
+          <input
+            type="text"
+            placeholder="e.g., Cook County, IL"
+            value={venue}
+            onChange={(e) => setVenue(e.target.value)}
+            style={{
+              width: '100%',
+              padding: '10px 12px',
+              fontSize: '15px',
+              border: '1px solid #d1d5db',
+              borderRadius: '6px',
+              boxSizing: 'border-box'
+            }}
+          />
+        </div>
+
         {/* Damages Section */}
         <div style={{ marginBottom: '24px' }}>
           <h2 style={{
@@ -237,7 +279,7 @@ const ExpectedValueCalculator = () => {
             color: '#1a1a1a',
             marginBottom: '16px',
             paddingBottom: '8px',
-            borderBottom: '2px solid #0ea5e9'
+            borderBottom: '2px solid #6366f1'
           }}>
             Potential Damages
           </h2>
@@ -547,6 +589,43 @@ const ExpectedValueCalculator = () => {
               ? formatCurrency(expectedDamagesValue())
               : '—'}
           </div>
+          {/* Damages Scenario Breakdown */}
+          {damagesBreakdown.length > 0 && (
+            <div style={{
+              background: 'rgba(255, 255, 255, 0.1)',
+              borderRadius: '6px',
+              padding: '16px',
+              marginTop: '16px',
+              textAlign: 'left'
+            }}>
+              <h4 style={{
+                fontSize: '14px',
+                fontWeight: '600',
+                marginBottom: '12px',
+                opacity: '0.95',
+                textAlign: 'center'
+              }}>
+                Scenario Breakdown
+              </h4>
+              <div style={{
+                display: 'grid',
+                gap: '6px'
+              }}>
+                {damagesBreakdown.map((item, index) => (
+                  <div key={index} style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    fontSize: '13px',
+                    padding: '6px 0',
+                    borderBottom: index < damagesBreakdown.length - 1 ? '1px solid rgba(255, 255, 255, 0.1)' : 'none'
+                  }}>
+                    <span style={{ opacity: '0.9' }}>{item.label}</span>
+                    <span style={{ fontWeight: '600' }}>{formatCurrency(item.value)}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
           {(expectedDamagesValue() === null || expectedDamagesValue() === 0) && (
             <p style={{ fontSize: '12px', margin: '8px 0 0 0', opacity: 0.7 }}>
               Complete damages and damage likelihood fields above (likelihood must total 100%)
@@ -562,7 +641,7 @@ const ExpectedValueCalculator = () => {
             color: '#1a1a1a',
             marginBottom: '16px',
             paddingBottom: '8px',
-            borderBottom: '2px solid #0ea5e9'
+            borderBottom: '2px solid #6366f1'
           }}>
             Liability Likelihood
           </h2>
@@ -998,7 +1077,7 @@ const ExpectedValueCalculator = () => {
           marginBottom: '10px',
           lineHeight: '1.3'
         }}>
-          Want AI-Powered Case Analysis with the Nuance of All the Important Facts and Law?
+          Try Expected Value with<br />Your Case Evidence.
         </h3>
         <p style={{
           fontSize: '14px',
@@ -1007,7 +1086,13 @@ const ExpectedValueCalculator = () => {
           maxWidth: '600px',
           margin: '0 auto 20px auto'
         }}>
-          Get deeper insights on liability assessment, damage valuation, and case strategy with LawLM's AI-powered litigation platform.
+          <span style={{ color: '#374151' }}>From hours of review and focus groups to</span>{' '}
+          <span style={{
+            fontStyle: 'italic',
+            fontWeight: '600',
+            color: '#6366f1',
+            fontFamily: 'Georgia, "Times New Roman", serif'
+          }}>insights in seconds</span>
         </p>
         <div style={{ display: 'flex', gap: '12px', justifyContent: 'center', flexWrap: 'wrap' }}>
           <a
@@ -1054,6 +1139,44 @@ const ExpectedValueCalculator = () => {
         </div>
       </div>
 
+      {/* See Similar Cases */}
+      <div style={{
+        background: 'white',
+        borderRadius: '10px',
+        padding: '24px',
+        marginTop: '20px',
+        marginBottom: '20px',
+        textAlign: 'center',
+        border: '1px solid #e5e7eb',
+        boxShadow: '0 2px 4px rgba(0, 0, 0, 0.1)'
+      }}>
+        <p style={{
+          fontSize: '14px',
+          color: '#6b7280',
+          margin: '0 0 16px 0'
+        }}>
+          Interested to see and comment on other cases
+        </p>
+        <a
+          href="https://lawlm.ai"
+          style={{
+            display: 'inline-block',
+            padding: '12px 32px',
+            background: '#0ea5e9',
+            color: 'white',
+            textDecoration: 'none',
+            borderRadius: '6px',
+            fontWeight: '600',
+            fontSize: '15px',
+            transition: 'background 0.2s'
+          }}
+          onMouseOver={(e) => e.target.style.background = '#0284c7'}
+          onMouseOut={(e) => e.target.style.background = '#0ea5e9'}
+        >
+          Coming soon.
+        </a>
+      </div>
+
       {/* Powered By Footer */}
       <div style={{
         textAlign: 'center',
@@ -1062,6 +1185,17 @@ const ExpectedValueCalculator = () => {
         color: '#9ca3af',
         fontSize: '13px'
       }}>
+        <a href="https://lawlm.ai">
+          <img
+            src="/lawlm-logo.jpg"
+            alt="LawLM.ai"
+            style={{
+              height: '40px',
+              marginBottom: '8px',
+              mixBlendMode: 'multiply'
+            }}
+          />
+        </a>
         <p>Powered by <a href="https://lawlm.ai" style={{ color: '#0ea5e9', textDecoration: 'none', fontWeight: '600' }}>LawLM.ai</a></p>
       </div>
     </div>
